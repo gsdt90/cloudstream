@@ -5,6 +5,7 @@ import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import com.lagradost.cloudstream3.LoadResponse.Companion.addTrailer
 import com.lagradost.nicehttp.JsonAsString
 import java.security.MessageDigest
 
@@ -732,7 +733,7 @@ class MovieBoxSeries : MovieBox() {
     override val mainPage = mainPageOf(
         "4809349160627587984" to "Trending Drama",
         "5283462032510044280" to "Trending Indonesian Drama",
-        "8624142774394406504" to "Trending C-Drama"
+        "8624142774394406504" to "Trending C-Drama",
         "filter:5|Korea|Drama|Latest|All|2" to "Drakor Terbaru",
         "filter:5|China|Drama|Latest|All|2" to "Drachin Terbaru",
         "filter:5|Indonesia|Drama|Latest|All|2" to "Series Indonesia Terbaru",

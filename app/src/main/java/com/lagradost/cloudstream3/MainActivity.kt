@@ -1365,53 +1365,7 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
                 showToast(R.string.safe_mode_file, Toast.LENGTH_LONG)
             }
         } else if (lastError == null) {
-<<<<<<< HEAD
-//            ioSafe {
-//                DataStoreHelper.currentHomePage?.let { homeApi ->
-//                    mainPluginsLoadedEvent.invoke(loadSinglePlugin(this@MainActivity, homeApi))
-//                } ?: run {
-//                    mainPluginsLoadedEvent.invoke(false)
-//                }
-//
-//                ioSafe {
-//                    if (settingsManager.getBoolean(
-//                            getString(R.string.auto_update_plugins_key),
-//                            true
-//                        )
-//                    ) {
-//                        PluginManager.___DO_NOT_CALL_FROM_A_PLUGIN_updateAllOnlinePluginsAndLoadThem(
-//                            this@MainActivity
-//                        )
-//                    } else {
-//                        ___DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(this@MainActivity)
-//                    }
-//
-//                    //Automatically download not existing plugins, using mode specified.
-//                    /*val autoDownloadPlugin = AutoDownloadMode.getEnum(
-//                        settingsManager.getInt(
-//                            getString(R.string.auto_download_plugins_key),
-//                            0
-//                        )
-//                    ) ?: AutoDownloadMode.Disable
-//                    if (autoDownloadPlugin != AutoDownloadMode.Disable) {
-//                        PluginManager.___DO_NOT_CALL_FROM_A_PLUGIN_downloadNotExistingPluginsAndLoad(
-//                            this@MainActivity,
-//                            autoDownloadPlugin
-//                        )
-//                    }*/
-//                }
-//
-//                ioSafe {
-//                    PluginManager.___DO_NOT_CALL_FROM_A_PLUGIN_loadAllLocalPlugins(
-//                        this@MainActivity,
-//                        false
-//                    )
-//                }
-//
-//// Add your channel creation here
-//
-//            }
-=======
+
             ioSafe {
                 DataStoreHelper.currentHomePage?.let { homeApi ->
                     mainPluginsLoadedEvent.invoke(loadSinglePlugin(this@MainActivity, homeApi))
@@ -1461,7 +1415,7 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
 // Add your channel creation here
 
             }
->>>>>>> dce18a3020423a996d538016a019fe54de27a2f2
+
         } else {
             val builder: AlertDialog.Builder = AlertDialog.Builder(this)
             builder.setTitle(R.string.safe_mode_title)
