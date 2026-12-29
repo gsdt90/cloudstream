@@ -69,13 +69,7 @@ object MainActivityScreen : Screen {
                 settings = settings,
                 updater = ApkUpdater,
                 repository = GithubReleases,
-            ).apply {
-                /** Only search once per session when not in safe mode */
-                if (!hasSearchedForUpdate && !PluginManager.isSafeMode()) {
-                    hasSearchedForUpdate = true
-                    onAction(AutoSearchForUpdate)
-                }
-            }
+            )
         }
     }
 
