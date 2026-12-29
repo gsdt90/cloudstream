@@ -69,4 +69,5 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Build ${{ github.run_number }}
-          files: signed/*.apk
+          files: |
+            signed/*
