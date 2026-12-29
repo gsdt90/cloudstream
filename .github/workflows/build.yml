@@ -53,6 +53,17 @@ jobs:
           rm -f kunci.jks
           ls -la signed
 
+      - name: Build update.json
+        run: |
+          APK=$(ls signed/*.apk | grep -i stable | head -1)
+          [ -z "$APK" ] && APK=$(ls signed/*.apk | head -1)
+          NAME=$(basename "$APK")
+          VC=$((1000 + ${{ github.run_number }}))
+          URL="https://github.com/${{ github.repository }}/releases/download/build-${{ github.run_number }}/$NAME"
+          printf '{"versionCode":%s,"versionName":"1.0.%s","apkUrl":"%s","notes":"Build %s"}\n' \
+            "$VC" "${{ github.run_number }}" "$URL" "${{ github.run_number }}" > signed/update.json
+          cat signed/update.json
+
       - name: Build Release
         uses: softprops/action-gh-release@v2
         with:
