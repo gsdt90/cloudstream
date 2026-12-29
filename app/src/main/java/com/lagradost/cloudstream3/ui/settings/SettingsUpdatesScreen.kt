@@ -25,6 +25,8 @@ import com.lagradost.cloudstream3.utils.BackupUtils
 import com.lagradost.cloudstream3.utils.BackupUtils.restorePrompt
 import com.lagradost.cloudstream3.utils.InAppUpdater.installPreReleaseIfNeeded
 import com.lagradost.cloudstream3.utils.UIHelper.navigate
+import com.lagradost.cloudstream3.utils.AppUpdater.checkForUpdate
+import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import com.lagradost.cloudstream4.AppSettings
 import com.lagradost.cloudstream4.rememberAppSettings
 import com.lagradost.cloudstream4.viewmodels.GithubAction
@@ -90,7 +92,8 @@ object SettingsUpdatesScreen : SearchableSettings {
                         subtitle = BuildConfig.VERSION_NAME,
                         icon = painterResource(R.drawable.mobile_arrow_down_24px),
                         onClick = {
-                            githubViewModel?.onAction(GithubAction.SearchForUpdate)
+                            ioSafe { activity?.checkForUpdate(manual = true) }
+                            //githubViewModel?.onAction(GithubAction.SearchForUpdate)
                             /*ioSafe {
                                 if (activity?.runAutoUpdate(false) == false) {
                                     activity?.runOnUiThread {
@@ -101,14 +104,6 @@ object SettingsUpdatesScreen : SearchableSettings {
                                     }
                                 }
                             }*/
-                        }
-                    ),
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(R.string.install_prerelease),
-                        icon = painterResource(R.drawable.mobile_code_24px),
-                        enabled = BuildConfig.FLAVOR == "stable",
-                        onClick = {
-                            activity?.installPreReleaseIfNeeded()
                         }
                     ),
 
