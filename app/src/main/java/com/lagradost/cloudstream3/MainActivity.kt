@@ -357,8 +357,13 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
                             R.id.navigation_search
                     } else if (safeURI(str)?.scheme == APP_STRING_PLAYER) {
                         val uri = str.toUri()
+                        // "cloudstreamplayer:x" and "cloudstreamplayer:/x" have no authority, and
+                        // getQueryParameter throws on the first, so check before reading either
+                        val authority = uri.authority ?: return false
                         val name = uri.getQueryParameter("name")
-                        val url = URLDecoder.decode(uri.authority, "UTF-8")
+                        // uri.authority is decoded already, and decoding it again fails on a "%"
+                        // that isn't an escape, like in ".../100%.mp4": then it is used as it is
+                        val url = safe { URLDecoder.decode(authority, "UTF-8") } ?: authority
 
                         navigate(
                             R.id.global_to_navigation_player,
@@ -1360,6 +1365,7 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
                 showToast(R.string.safe_mode_file, Toast.LENGTH_LONG)
             }
         } else if (lastError == null) {
+<<<<<<< HEAD
 //            ioSafe {
 //                DataStoreHelper.currentHomePage?.let { homeApi ->
 //                    mainPluginsLoadedEvent.invoke(loadSinglePlugin(this@MainActivity, homeApi))
@@ -1405,6 +1411,57 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
 //// Add your channel creation here
 //
 //            }
+=======
+            ioSafe {
+                DataStoreHelper.currentHomePage?.let { homeApi ->
+                    mainPluginsLoadedEvent.invoke(loadSinglePlugin(this@MainActivity, homeApi))
+                } ?: run {
+                    mainPluginsLoadedEvent.invoke(false)
+                }
+
+                ioSafe {
+                    if (settingsManager.getBoolean(
+                            getString(R.string.auto_update_plugins_key),
+                            true
+                        )
+                    ) {
+                        PluginManager.___DO_NOT_CALL_FROM_A_PLUGIN_updateAllOnlinePluginsAndLoadThem(
+                            this@MainActivity
+                        )
+                    } else {
+                        ___DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(this@MainActivity)
+                        // What the update above does when it is done. Home, Search and the
+                        // download queue wait for these.
+                        PluginManager.loadedOnlinePlugins = true
+                        afterPluginsLoadedEvent.invoke(false)
+                    }
+
+                    //Automatically download not existing plugins, using mode specified.
+                    /*val autoDownloadPlugin = AutoDownloadMode.getEnum(
+                        settingsManager.getInt(
+                            getString(R.string.auto_download_plugins_key),
+                            0
+                        )
+                    ) ?: AutoDownloadMode.Disable
+                    if (autoDownloadPlugin != AutoDownloadMode.Disable) {
+                        PluginManager.___DO_NOT_CALL_FROM_A_PLUGIN_downloadNotExistingPluginsAndLoad(
+                            this@MainActivity,
+                            autoDownloadPlugin
+                        )
+                    }*/
+                }
+
+                ioSafe {
+                    PluginManager.___DO_NOT_CALL_FROM_A_PLUGIN_loadAllLocalPlugins(
+                        this@MainActivity,
+                        false
+                    )
+                }
+
+// Add your channel creation here
+
+            }
+>>>>>>> dce18a3020423a996d538016a019fe54de27a2f2
         } else {
             val builder: AlertDialog.Builder = AlertDialog.Builder(this)
             builder.setTitle(R.string.safe_mode_title)
