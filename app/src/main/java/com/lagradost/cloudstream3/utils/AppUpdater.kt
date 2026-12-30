@@ -16,6 +16,11 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
+import android.os.Handler
+import android.os.Looper
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 
 object AppUpdater {
     private const val UPDATE_URL =
@@ -59,54 +64,87 @@ object AppUpdater {
             .show()
     }
 
-    private fun Activity.startDownload(info: UpdateInfo) {
-        // Android 8+: aplikasi perlu izin "pasang aplikasi tidak dikenal"
+        private fun Activity.startDownload(info: UpdateInfo) {
         if (!packageManager.canRequestPackageInstalls()) {
             Toast.makeText(this, "Izinkan pemasangan dari aplikasi ini, lalu coba lagi", Toast.LENGTH_LONG).show()
             startActivity(
-                Intent(
-                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:$packageName")
-                )
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
             )
             return
         }
 
-        val ctx = applicationContext
-        val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val request = DownloadManager.Request(Uri.parse(info.apkUrl))
             .setTitle("Pembaruan ${info.versionName}")
-            .setDescription("Mengunduh pembaruan aplikasi")
             .setMimeType("application/vnd.android.package-archive")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_DOWNLOADS, "update.apk")
-        val id = dm.enqueue(request)
-        Toast.makeText(this, "Mengunduh pembaruan…", Toast.LENGTH_LONG).show()
+            .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "update.apk")
+        showProgress(dm, dm.enqueue(request))
+    }
 
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, intent: Intent) {
-                if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) != id) return
-                try {
-                    c.unregisterReceiver(this)
-                } catch (_: Exception) {
-                }
-                val uri = dm.getUriForDownloadedFile(id)
-                if (uri == null) {
-                    Toast.makeText(c, "Unduhan gagal", Toast.LENGTH_LONG).show()
-                    return
-                }
-                val install = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                c.startActivity(install)
-            }
+    private fun Activity.showProgress(dm: DownloadManager, id: Long) {
+        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
         }
-        ContextCompat.registerReceiver(
-            ctx,
-            receiver,
-            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-            ContextCompat.RECEIVER_EXPORTED
-        )
+        val label = TextView(this).apply { text = "Menunggu unduhan…" }
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+            addView(bar)
+            addView(label)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Mengunduh pembaruan")
+            .setView(layout)
+            .setCancelable(false)
+            .setNegativeButton("Batal") { _, _ -> dm.remove(id) }
+            .setPositiveButton("Sembunyikan", null)
+            .show()
+
+        fun close() {
+            if (!isFinishing && !isDestroyed) dialog.dismiss()
+        }
+
+        val handler = Handler(Looper.getMainLooper())
+        handler.post(object : Runnable {
+            override fun run() {
+                dm.query(DownloadManager.Query().setFilterById(id)).use { c ->
+                    if (!c.moveToFirst()) return close() // dibatalkan
+                    fun num(column: String) = c.getLong(c.getColumnIndexOrThrow(column))
+                    val status = num(DownloadManager.COLUMN_STATUS).toInt()
+                    val done = num(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                    val total = num(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+
+                    when (status) {
+                        DownloadManager.STATUS_SUCCESSFUL -> {
+                            close()
+                            install(dm, id)
+                        }
+                        DownloadManager.STATUS_FAILED -> {
+                            close()
+                            Toast.makeText(applicationContext, "Unduhan gagal", Toast.LENGTH_LONG).show()
+                        }
+                        else -> {
+                            if (total > 0) {
+                                val percent = (done * 100 / total).toInt()
+                                bar.isIndeterminate = false
+                                bar.progress = percent
+                                label.text = "$percent% (${done / 1048576} / ${total / 1048576} MB)"
+                            }
+                            handler.postDelayed(this, 500)
+                        }
+                    }
+                }
+            }
+        })
+    }
+
+    private fun Activity.install(dm: DownloadManager, id: Long) {
+        val uri = dm.getUriForDownloadedFile(id) ?: return
+        startActivity(Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        })
     }
 }
